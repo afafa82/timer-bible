@@ -257,6 +257,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .dsum{width:100%;text-align:left;background:var(--hero-2);border-radius:24px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
 .dsum .pill{background:var(--hero);color:var(--hero-ink)}
 .dsum-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.psum{margin:14px 0 18px;font-family:inherit;font-size:16px}.psum-pre{background:var(--accent-soft);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;text-align:left}.psum-pre .pill{align-self:flex-start;background:var(--hero);color:var(--hero-ink)}
 .dsum-tg{color:var(--hero-ink);font-size:14px;font-weight:700;padding:8px 4px}
 .dsum .sumh{font-size:16px;margin-top:8px}
 .dsum .sumt{font-size:15px}
@@ -975,7 +976,44 @@ function startPlain(ch,verse){
     });
   });
 }
-function renderPlain(){buildContent();scroller.scrollTop=0;$('pl-prev').disabled=R.plainCh<=0;$('pl-next').disabled=R.plainCh>=chapterCount(sel.b)-1;
+// 그냥 읽기에서도 요약: 장 제목 아래 '읽기 전 요약', 본문 끝에 '읽은 후 정리' (설정의 요약 켜기/끄기를 그대로 따름)
+function plainSum(){
+  var b=sel.b,c=R.plainCh;
+  if(!prefs.sumPre&&!prefs.sumPost)return;
+  loadSum(b).then(function(d){
+    if(!d||!d.ch||R.mode!=='plain'||sel.b!==b||R.plainCh!==c)return;
+    var s=d.ch[c+1];if(!s)return;
+    var head=content.querySelector('.chhead');
+    if(prefs.sumPre&&head){
+      var pre=document.createElement('div');pre.className='psum psum-pre';
+      var h='<span class="pill">읽기 전에</span>';
+      if(c===0&&d.intro)h+='<p class="sumt">'+esc(KO[b])+' · '+esc(d.intro)+'</p>';
+      h+='<p class="sumh">'+(c+1)+'장 · '+esc(s.t)+'</p><p class="sumt">'+esc(s.pre)+'</p>';
+      if(s.tip)h+='<p class="sumtip">도움말 · '+esc(s.tip)+'</p>';
+      pre.innerHTML=h;head.parentNode.insertBefore(pre,head.nextSibling);
+    }
+    if(prefs.sumPost){
+      var box=document.createElement('div');box.className='dsum psum';
+      var open=!!prefs.sumOpen;
+      var paint=function(){
+        var h='<div class="dsum-head"><span class="pill">읽은 후 정리</span><button class="dsum-tg" aria-expanded="'+open+'">'+(open?'접기':'펼쳐 보기')+'</button></div>';
+        h+='<p class="sumh">'+(c+1)+'장 · '+esc(s.t)+'</p>';
+        if(open){
+          var post=Array.isArray(s.post)?s.post:[s.post];
+          h+='<ul class="sumpts">'+post.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>';
+          var kt=s.k&&bibles.krv&&bibles.krv[b]&&bibles.krv[b][c]&&bibles.krv[b][c][s.k-1];
+          if(kt)h+='<p class="sumkey">“'+esc(kt)+'”<span>'+esc(KO[b])+' '+(c+1)+':'+s.k+'</span></p>';
+          if(s.m)h+='<p class="sumh">핵심 메시지</p><p class="sumt">'+esc(s.m)+'</p>';
+        }else h+='<p class="sumtip">펼쳐 보면 줄거리, 핵심 구절, 핵심 메시지가 나와요</p>';
+        box.innerHTML=h;
+        box.querySelector('.dsum-tg').onclick=function(e){e.stopPropagation();open=!open;paint()};
+      };
+      paint();
+      var last=content.lastChild;content.insertBefore(box,last);
+    }
+  });
+}
+function renderPlain(){buildContent();plainSum();scroller.scrollTop=0;$('pl-prev').disabled=R.plainCh<=0;$('pl-next').disabled=R.plainCh>=chapterCount(sel.b)-1;
   store.set('sel',sel)}
 $('pl-prev').onclick=function(){if(R.plainCh>0){R.plainCh--;renderPlain()}};
 $('pl-next').onclick=function(){if(R.plainCh<chapterCount(sel.b)-1){R.plainCh++;renderPlain()}};
