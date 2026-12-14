@@ -264,6 +264,18 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .dsum .sumt{font-size:15px}
 .dsum .sumtip{color:var(--hero-muted)}
 #asheet .btn{width:100%}
+.s2{display:flex;flex-direction:column;gap:16px;margin-top:6px}
+.s2sec h5,.s2apply h5{margin:0 0 8px;font-size:13.5px;font-weight:800;letter-spacing:.2px;display:flex;align-items:center;gap:7px}.s2sec h5:before{content:'';width:4px;height:14px;border-radius:2px;background:var(--accent)}
+.s2flow{margin:0;font-size:16px;line-height:1.8}
+.s2it{margin:0 0 10px;font-size:15px;line-height:1.8}
+.s2it:last-child{margin-bottom:0}
+.s2 .tag{display:inline-block;font-size:11px;font-weight:700;line-height:1;padding:4px 7px;border-radius:999px;margin-right:7px;vertical-align:2px;color:#fff}
+.s2 .tag.b{background:#2F8A62}.s2 .tag.i{background:#5B66DA}
+.s2 .ref{display:inline-block;margin-left:6px;font-size:12px;opacity:.6;white-space:nowrap}
+.s2link b{display:block;font-size:13px;font-weight:700;opacity:.85}
+.s2apply{padding:14px 16px;border-radius:16px;background:rgba(194,97,15,.16);border-left:4px solid var(--warm)}
+.s2apply p{margin:0;font-size:15.5px;line-height:1.8}
+.s2apply .s2q{margin-top:8px;font-style:italic;opacity:.85}
 .sumkey{margin:6px 0 2px;padding:12px 14px;border-radius:14px;background:var(--hero);font-family:var(--serif);font-size:15px;line-height:1.7;color:var(--hero-ink)}
 .sumkey span{display:block;margin-top:4px;font-family:var(--sans);font-size:12px;color:var(--hero-muted)}
 .sheet>*{flex-shrink:0}
@@ -1010,10 +1022,7 @@ function plainSum(){
         var h='<div class="dsum-head"><span class="pill">읽은 후 정리</span><button class="dsum-tg" aria-expanded="'+open+'">'+(open?'접기':'펼쳐 보기')+'</button></div>';
         h+='<p class="sumh">'+(c+1)+'장 · '+esc(s.t)+'</p>';
         if(open){
-          var post=Array.isArray(s.post)?s.post:[s.post];
-          h+='<ul class="sumpts">'+post.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>';
-          var kt=s.k&&krvText(b,c,s.k-1);
-          if(kt)h+='<p class="sumkey">“'+esc(kt)+'”<span>'+esc(KO[b])+' '+(c+1)+':'+s.k+'</span></p>';
+          h+=sumBody(b,c+1,s);
           if(s.m)h+='<p class="sumh">핵심 메시지</p><p class="sumt">'+esc(s.m)+'</p>';
         }else h+='<p class="sumtip">펼쳐 보면 줄거리, 핵심 구절, 핵심 메시지가 나와요</p>';
         box.innerHTML=h;
@@ -1453,6 +1462,22 @@ $('pre-go').onclick=function(){var go=pendingStart;if(go)go()};
 $('pre-skip').onclick=function(){prefs.sumPre=false;applyPrefs();var go=pendingStart;if(go)go()};
 $('pre-back').onclick=function(){if(stack.length>1)history.back();else goHome()};
 var dsumOpen=false;
+// 읽은 후 정리 본문: v2(흐름·배경·눈여겨볼 부분·이어지는 말씀·적용·질문) 형식이 있으면 그걸로, 없으면 예전 줄거리 형식
+function sumItems(arr){return (arr||[]).map(function(x){
+  var tag=x[0]==='b'?'<span class="tag b">본문</span>':'<span class="tag i">해석</span>';
+  return '<p class="s2it">'+tag+esc(x[1])+(x[2]?'<span class="ref">'+esc(x[2])+'</span>':'')+'</p>'}).join('')}
+function sumBody(b,n,s){
+  var kt=s.k&&krvText(b,n-1,s.k-1);
+  var key=kt?'<p class="sumkey">“'+esc(kt)+'”<span>'+esc(KO[b])+' '+n+':'+s.k+'</span></p>':'';
+  if(!s.v2){var post=Array.isArray(s.post)?s.post:[s.post];return '<ul class="sumpts">'+post.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>'+key}
+  var v=s.v2,h='<div class="s2">'+key;
+  if(v.flow)h+='<div class="s2sec"><h5>한눈에 보기</h5><p class="s2flow">'+esc(v.flow)+'</p></div>';
+  if(v.bg&&v.bg.length)h+='<div class="s2sec"><h5>배경</h5>'+sumItems(v.bg)+'</div>';
+  if(v.look&&v.look.length)h+='<div class="s2sec"><h5>눈여겨볼 부분</h5>'+sumItems(v.look)+'</div>';
+  if(v.link&&v.link.length)h+='<div class="s2sec"><h5>이어지는 말씀</h5>'+v.link.map(function(x){return '<p class="s2it s2link"><b>'+esc(x[0])+'</b>'+esc(x[1])+'</p>'}).join('')+'</div>';
+  if(v.apply)h+='<div class="s2apply"><h5>오늘 나에게</h5><p>'+esc(v.apply)+'</p>'+(v.q?'<p class="s2q">'+esc(v.q)+'</p>':'')+'</div>';
+  return h+'</div>';
+}
 function renderDoneSum(){
   var box=$('d-sum');box.hidden=true;box.innerHTML='';
   if(!prefs.sumPost)return;
@@ -1463,12 +1488,9 @@ function renderDoneSum(){
       var h='<div class="dsum-head"><span class="pill">읽은 후 정리</span><button class="dsum-tg" id="d-sum-tg" aria-expanded="'+dsumOpen+'">'+(dsumOpen?'접기':'펼쳐 보기')+'</button></div>';
       if(dsumOpen&&d.intro&&sel.chs.indexOf(0)>=0)h+='<p class="sumh">책 배경</p><p class="sumt">'+esc(d.intro)+'</p>';
       list.forEach(function(x){
-        h+='<p class="sumh">'+x.n+'장 · '+esc(x.s.t)+'</p>';
+        h+='<p class="sumh">'+x.n+(b===18?'편':'장')+' · '+esc(x.s.t)+'</p>';
         if(!dsumOpen)return;
-        var post=Array.isArray(x.s.post)?x.s.post:[x.s.post];
-        h+='<ul class="sumpts">'+post.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>';
-        var kt=x.s.k&&krvText(b,x.n-1,x.s.k-1);
-        if(kt)h+='<p class="sumkey">“'+esc(kt)+'”<span>'+esc(KO[b])+' '+x.n+':'+x.s.k+'</span></p>';
+        h+=sumBody(b,x.n,x.s);
       });
       var pts=list.filter(function(x){return x.s.m});
       if(dsumOpen&&pts.length){h+='<p class="sumh">핵심 메시지</p><ul class="sumpts">';pts.forEach(function(x){h+='<li>'+esc(x.s.m)+'</li>'});h+='</ul>'}
