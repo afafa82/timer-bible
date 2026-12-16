@@ -24,9 +24,16 @@ def load(b): return json.load(open(os.path.join(ROOT,f'summaries/{b}.json'),enco
 def done(b,c):
     try: return 'v2' in load(b)['ch'][str(c)]
     except Exception: return False
+def sv2(b,c):
+    try: return load(b)['ch'][str(c)]['v2'].get('sv')==2
+    except Exception: return False
 def pending():
+    # 1순위: 아직 v2가 없는 장. 그 쪽(구약/신약)이 다 끝나면 2순위: 예전 문체(sv 없음) v2를 새 문체로 다시 쓰기
     ot,nt=queue()
-    return [x for x in ot if not done(*x)],[x for x in nt if not done(*x)]
+    def pick(q):
+        a=[x for x in q if not done(*x)]
+        return a if a else [x for x in q if not sv2(*x)]
+    return pick(ot),pick(nt)
 def norm(t): return re.sub(r'\s+','',t)
 _ALL=None
 def alltext():
@@ -81,6 +88,8 @@ def check(d):
     return errs
 def cmd_next():
     ot,nt=pending()
+    for nm,l in (('구약',ot),('신약',nt)):
+        if l and done(*l[0]): print(f'※ {nm}: 새로 쓸 장은 끝났고, 예전 문체 장을 새 문체로 다시 쓰는 차례예요 (v2 전체를 가이드대로 새로 씀).')
     print('구약 묶음:',' '.join(f'{KO[b-1]}{c}' for b,c in ot[:OT_N]))
     print('신약 묶음:',' '.join(f'{KO[b-1]}{c}' for b,c in nt[:NT_N]))
     print(f'남은 장: 구약 {len(ot)}, 신약 {len(nt)}')
