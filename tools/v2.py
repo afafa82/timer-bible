@@ -54,6 +54,7 @@ def check(d):
                 if k not in s: errs.append(f'{p}: {k} 없음')
             if not isinstance(s.get('k'),int) or not 1<=s['k']<=len(ARR[b-1][c-1]): errs.append(f'{p}: k 범위 오류')
             v=s.get('v2',{})
+            if v.get('sv')!=2: errs.append(f'{p}: v2.sv 가 2가 아님 (새 문체 표시 필요)')
             for k in ('flow','apply','q'):
                 if not v.get(k): errs.append(f'{p}: v2.{k} 없음')
             for sec in ('bg','look'):
